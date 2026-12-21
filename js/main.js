@@ -14,8 +14,15 @@
 (function () {
   "use strict";
 
-  const PALETTE_KEY = "gp_theme_palette";
   const COOKIE_KEY = "gp_cookie_consent_v1";
+
+  // Clean up any previously saved theme palette attribute
+  try {
+    localStorage.removeItem("gp_theme_palette");
+  } catch (_) {
+    /* ignore */
+  }
+  document.documentElement.removeAttribute("data-palette");
 
   /* ------------------------------------------------------------------------
      1. Toast Notification Helper
@@ -39,62 +46,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. Color Palette Theme Switcher
-     ------------------------------------------------------------------------ */
-  const paletteNames = {
-    cobalt: "Cobalt Trust",
-    emerald: "Emerald Growth",
-    indigo: "Indigo Executive",
-    amber: "Copper & Slate"
-  };
-
-  function applyPalette(theme, announce) {
-    const valid = Object.prototype.hasOwnProperty.call(paletteNames, theme) ? theme : "cobalt";
-    if (valid === "cobalt") {
-      document.documentElement.removeAttribute("data-palette");
-    } else {
-      document.documentElement.setAttribute("data-palette", valid);
-    }
-    try {
-      localStorage.setItem(PALETTE_KEY, valid);
-    } catch (_) {
-      /* ignore storage errors */
-    }
-    document.querySelectorAll(".palette-btn").forEach((btn) => {
-      const isActive = btn.getAttribute("data-theme") === valid;
-      btn.classList.toggle("active", isActive);
-      btn.setAttribute("aria-pressed", String(isActive));
-    });
-    if (announce) {
-      showToast(`Color palette switched to ${paletteNames[valid]}`);
-    }
-  }
-
-  try {
-    const savedPalette = localStorage.getItem(PALETTE_KEY);
-    if (savedPalette) applyPalette(savedPalette, false);
-  } catch (_) {
-    /* ignore */
-  }
-
-  function initPaletteSwitcher() {
-    let saved = "cobalt";
-    try {
-      saved = localStorage.getItem(PALETTE_KEY) || "cobalt";
-    } catch (_) {
-      saved = "cobalt";
-    }
-    applyPalette(saved, false);
-
-    document.querySelectorAll(".palette-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        applyPalette(btn.getAttribute("data-theme"), true);
-      });
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     3. Sticky Header Scroll State & Mobile Navigation
+     2. Sticky Header Scroll State & Mobile Navigation
      ------------------------------------------------------------------------ */
   function initHeader() {
     const header = document.querySelector(".site-header");
@@ -274,201 +226,106 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. Shared Legal Modals (Privacy Policy, Terms & Conditions, Cookies)
-        & Cookie Consent Popup
+     7. Cookie Consent Popup & Dedicated Cookies Page Preferences
      ------------------------------------------------------------------------ */
-  function injectLegalAndCookieUI() {
-    if (document.getElementById("modal-privacy")) return;
+  function getSavedConsent() {
+    try {
+      const raw = localStorage.getItem(COOKIE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
 
-    const wrapper = document.createElement("div");
-    wrapper.innerHTML = `
-      <!-- Privacy Policy Modal -->
-      <dialog id="modal-privacy" class="site-modal" aria-labelledby="modal-privacy-title">
-        <div class="modal-header">
-          <h3 id="modal-privacy-title">Privacy Policy</h3>
-          <button type="button" class="modal-close" data-close-modal aria-label="Close Privacy Policy">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p><strong>Effective Date:</strong> January 1, 2026 &nbsp;|&nbsp; <strong>Agency:</strong> GrowthPulse Digital, Pune, India</p>
-          <h4>1. Information We Collect</h4>
-          <p>When you contact GrowthPulse Digital through our inquiry form, email, or phone line, we collect the information you voluntarily provide—such as your full name, business email address, Indian or international phone number, company name, website URL, and campaign goals.</p>
-          <h4>2. How We Use Your Information</h4>
-          <ul>
-            <li>To respond to service inquiries, audit requests, and project proposals.</li>
-            <li>To improve our website experience, content quality, and digital marketing resources.</li>
-            <li>To send relevant campaign updates or insights only when you explicitly opt in.</li>
-          </ul>
-          <h4>3. Data Protection & Indian DPDP Act Compliance</h4>
-          <p>We align our data handling practices with India's Digital Personal Data Protection (DPDP) Act, 2023. We do not sell, rent, or trade your personal contact information to third-party data brokers.</p>
-          <h4>4. Affiliate Transparency</h4>
-          <p>Some links on this website are affiliate links. If you purchase a recommended marketing tool through those links, we may earn a small commission at no extra cost to you. Our editorial reviews remain independent and research-based.</p>
-          <h4>5. Contact for Privacy Requests</h4>
-          <p>To request access, correction, or deletion of your personal data, write to <strong>growthpulsedigital.in@gmail.com</strong> or call <strong>+91 98204 51729</strong>.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-primary btn-sm" data-close-modal>I Understand</button>
-        </div>
-      </dialog>
+  function saveConsent(prefs, message) {
+    const payload = {
+      essential: true,
+      analytics: Boolean(prefs.analytics),
+      marketing: Boolean(prefs.marketing),
+      updatedAt: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem(COOKIE_KEY, JSON.stringify(payload));
+    } catch (_) {
+      /* ignore */
+    }
+    const banner = document.getElementById("cookie-banner");
+    if (banner) banner.hidden = true;
+    updateCookiesPageStatus(payload);
+    showToast(message);
+  }
 
-      <!-- Terms & Conditions Modal -->
-      <dialog id="modal-terms" class="site-modal" aria-labelledby="modal-terms-title">
-        <div class="modal-header">
-          <h3 id="modal-terms-title">Terms &amp; Conditions</h3>
-          <button type="button" class="modal-close" data-close-modal aria-label="Close Terms and Conditions">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p><strong>Last Updated:</strong> January 1, 2026 &nbsp;|&nbsp; <strong>GrowthPulse Digital</strong></p>
-          <h4>1. Acceptance of Terms</h4>
-          <p>By accessing or using this website, you agree to comply with these Terms &amp; Conditions and all applicable laws governing digital commerce and online communications in India.</p>
-          <h4>2. Service Scope & Engagement</h4>
-          <p>Information published on our Home, Services, and Blog pages is provided for general informational purposes. Formal campaign deliverables, ad spend management fees, timelines, and KPI benchmarks are finalized in a signed Statement of Work (SOW) prior to onboarding.</p>
-          <h4>3. Performance Disclaimer</h4>
-          <p>Digital marketing results depend on multiple external factors including market competition, search engine algorithm updates, ad platform auctions, and product-market fit. Case studies reflect historical client outcomes and do not guarantee identical future performance.</p>
-          <h4>4. Intellectual Property</h4>
-          <p>All original articles, graphics, layout systems, brand visuals, and downloadable checklists displayed on this website belong to GrowthPulse Digital unless otherwise credited.</p>
-          <h4>5. Governing Law</h4>
-          <p>These terms are governed by the laws of India, with jurisdiction in Pune, Maharashtra. For questions, email <strong>growthpulsedigital.in@gmail.com</strong>.</p>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-primary btn-sm" data-close-modal>Close</button>
-        </div>
-      </dialog>
+  function updateCookiesPageStatus(saved) {
+    const statusPill = document.getElementById("page-cookie-status");
+    const analyticsInput = document.getElementById("page-cookie-analytics");
+    const marketingInput = document.getElementById("page-cookie-marketing");
+    if (!statusPill && !analyticsInput && !marketingInput) return;
 
-      <!-- Cookie Preferences Modal -->
-      <dialog id="modal-cookies" class="site-modal" aria-labelledby="modal-cookies-title">
-        <div class="modal-header">
-          <h3 id="modal-cookies-title">Cookie Preferences</h3>
-          <button type="button" class="modal-close" data-close-modal aria-label="Close Cookie Preferences">&times;</button>
-        </div>
-        <div class="modal-body">
-          <p>Choose which cookies you allow GrowthPulse Digital to store. Necessary cookies stay active so core site features like color themes and your saved consent choice continue working smoothly.</p>
-          <div class="cookie-pref-row">
-            <div>
-              <strong>Essential Cookies (Always On)</strong>
-              <p>Required for navigation, accessibility preferences, saved color palette, and cookie consent storage.</p>
-            </div>
-            <label class="toggle" aria-label="Essential cookies always enabled">
-              <input type="checkbox" checked disabled />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="cookie-pref-row">
-            <div>
-              <strong>Analytics Cookies</strong>
-              <p>Helps us understand which blog guides and service pages visitors find most useful so we can improve them.</p>
-            </div>
-            <label class="toggle" aria-label="Toggle analytics cookies">
-              <input type="checkbox" id="cookie-analytics" checked />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="cookie-pref-row">
-            <div>
-              <strong>Marketing &amp; Attribution Cookies</strong>
-              <p>Supports campaign attribution and relevant retargeting across Google and Meta advertising platforms.</p>
-            </div>
-            <label class="toggle" aria-label="Toggle marketing cookies">
-              <input type="checkbox" id="cookie-marketing" />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary btn-sm" id="cookie-save-reject">Reject Optional</button>
-          <button type="button" class="btn btn-secondary btn-sm" id="cookie-save-custom">Save Preferences</button>
-          <button type="button" class="btn btn-primary btn-sm" id="cookie-save-all">Accept All</button>
-        </div>
-      </dialog>
+    if (analyticsInput) analyticsInput.checked = saved ? Boolean(saved.analytics) : true;
+    if (marketingInput) marketingInput.checked = saved ? Boolean(saved.marketing) : false;
 
-      <!-- Cookie Consent Popup Banner -->
-      <div id="cookie-banner" class="cookie-banner" role="dialog" aria-live="polite" aria-label="Cookie consent notice" hidden>
-        <div class="cookie-banner-content">
-          <div class="cookie-banner-text">
-            <h3>We Value Your Privacy</h3>
-            <p>We use essential cookies to keep this site fast and reliable, plus optional analytics and marketing cookies to improve our content and campaigns. View our <button type="button" class="inline-link" data-open-modal="modal-privacy">Privacy Policy</button> or customize settings anytime.</p>
-          </div>
-          <div class="cookie-actions">
-            <button type="button" class="btn btn-secondary btn-sm" data-open-modal="modal-cookies">Preferences</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="banner-reject-cookies">Reject</button>
-            <button type="button" class="btn btn-primary btn-sm" id="banner-accept-cookies">Accept All</button>
-          </div>
+    if (statusPill) {
+      if (!saved) {
+        statusPill.textContent = "Current setting: Not saved yet (choose below)";
+      } else {
+        const parts = ["Essential"];
+        if (saved.analytics) parts.push("Analytics");
+        if (saved.marketing) parts.push("Marketing");
+        statusPill.textContent = `Current setting: ${parts.join(", ")} enabled`;
+      }
+    }
+  }
+
+  function initCookiesUI() {
+    // Dedicated cookies.html controls
+    const pageAnalytics = document.getElementById("page-cookie-analytics");
+    const pageMarketing = document.getElementById("page-cookie-marketing");
+    if (pageAnalytics || pageMarketing || document.getElementById("page-cookie-status")) {
+      updateCookiesPageStatus(getSavedConsent());
+
+      document.getElementById("page-cookie-accept-all")?.addEventListener("click", () => {
+        saveConsent({ analytics: true, marketing: true }, "All cookie preferences accepted.");
+      });
+      document.getElementById("page-cookie-reject")?.addEventListener("click", () => {
+        saveConsent({ analytics: false, marketing: false }, "Only essential cookies enabled.");
+      });
+      document.getElementById("page-cookie-save")?.addEventListener("click", () => {
+        saveConsent(
+          {
+            analytics: pageAnalytics?.checked ?? false,
+            marketing: pageMarketing?.checked ?? false
+          },
+          "Cookie preferences saved."
+        );
+      });
+    }
+
+    // Cookie Consent Popup Banner (links directly to privacy-policy.html & cookies.html)
+    if (document.getElementById("cookie-banner")) return;
+    if (getSavedConsent()) return;
+
+    const banner = document.createElement("div");
+    banner.id = "cookie-banner";
+    banner.className = "cookie-banner";
+    banner.setAttribute("role", "dialog");
+    banner.setAttribute("aria-live", "polite");
+    banner.setAttribute("aria-label", "Cookie consent notice");
+    banner.hidden = true;
+    banner.innerHTML = `
+      <div class="cookie-banner-content">
+        <div class="cookie-banner-text">
+          <h3>We Value Your Privacy</h3>
+          <p>We use essential cookies to keep this site fast and reliable, plus optional analytics and marketing cookies to improve our content and campaigns. View our <a href="privacy-policy.html" class="inline-link" style="color:var(--primary); font-weight:600; text-decoration:underline;">Privacy Policy</a> or customize settings anytime.</p>
+        </div>
+        <div class="cookie-actions">
+          <a href="cookies.html" class="btn btn-secondary btn-sm">Preferences</a>
+          <button type="button" class="btn btn-secondary btn-sm" id="banner-reject-cookies">Reject</button>
+          <button type="button" class="btn btn-primary btn-sm" id="banner-accept-cookies">Accept All</button>
         </div>
       </div>
     `;
-    document.body.appendChild(wrapper);
+    document.body.appendChild(banner);
 
-    // Wire modal openers
-    document.addEventListener("click", (e) => {
-      const openBtn = e.target.closest("[data-open-modal]");
-      if (openBtn) {
-        e.preventDefault();
-        const modalId = openBtn.getAttribute("data-open-modal");
-        const modal = document.getElementById(modalId);
-        if (modal && typeof modal.showModal === "function") {
-          if (modalId === "modal-cookies") syncCookieCheckboxes();
-          modal.showModal();
-        }
-        return;
-      }
-
-      const closeBtn = e.target.closest("[data-close-modal]");
-      if (closeBtn) {
-        const dialog = closeBtn.closest("dialog");
-        if (dialog) dialog.close();
-      }
-    });
-
-    // Click outside dialog card to dismiss (light dismiss)
-    document.querySelectorAll("dialog.site-modal").forEach((dialog) => {
-      dialog.addEventListener("click", (e) => {
-        const rect = dialog.getBoundingClientRect();
-        const clickedOutside =
-          e.clientX < rect.left ||
-          e.clientX > rect.right ||
-          e.clientY < rect.top ||
-          e.clientY > rect.bottom;
-        if (clickedOutside) dialog.close();
-      });
-    });
-
-    const banner = document.getElementById("cookie-banner");
-    const analyticsInput = document.getElementById("cookie-analytics");
-    const marketingInput = document.getElementById("cookie-marketing");
-    const cookiesModal = document.getElementById("modal-cookies");
-
-    function getSavedConsent() {
-      try {
-        const raw = localStorage.getItem(COOKIE_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function syncCookieCheckboxes() {
-      const saved = getSavedConsent();
-      if (analyticsInput) analyticsInput.checked = saved ? Boolean(saved.analytics) : true;
-      if (marketingInput) marketingInput.checked = saved ? Boolean(saved.marketing) : false;
-    }
-
-    function saveConsent(prefs, message) {
-      const payload = {
-        essential: true,
-        analytics: Boolean(prefs.analytics),
-        marketing: Boolean(prefs.marketing),
-        updatedAt: new Date().toISOString()
-      };
-      try {
-        localStorage.setItem(COOKIE_KEY, JSON.stringify(payload));
-      } catch (_) {
-        /* ignore */
-      }
-      if (banner) banner.hidden = true;
-      if (cookiesModal && cookiesModal.open) cookiesModal.close();
-      showToast(message);
-    }
-
-    // Banner buttons
     document.getElementById("banner-accept-cookies")?.addEventListener("click", () => {
       saveConsent({ analytics: true, marketing: true }, "All cookie preferences accepted.");
     });
@@ -476,29 +333,9 @@
       saveConsent({ analytics: false, marketing: false }, "Only essential cookies enabled.");
     });
 
-    // Modal buttons
-    document.getElementById("cookie-save-all")?.addEventListener("click", () => {
-      saveConsent({ analytics: true, marketing: true }, "All cookie preferences saved.");
-    });
-    document.getElementById("cookie-save-reject")?.addEventListener("click", () => {
-      saveConsent({ analytics: false, marketing: false }, "Optional cookies rejected.");
-    });
-    document.getElementById("cookie-save-custom")?.addEventListener("click", () => {
-      saveConsent(
-        {
-          analytics: analyticsInput?.checked ?? false,
-          marketing: marketingInput?.checked ?? false
-        },
-        "Custom cookie preferences saved."
-      );
-    });
-
-    // Show popup automatically if no saved decision yet
-    if (!getSavedConsent() && banner) {
-      setTimeout(() => {
-        banner.hidden = false;
-      }, 650);
-    }
+    setTimeout(() => {
+      if (!getSavedConsent()) banner.hidden = false;
+    }, 650);
   }
 
   /* ------------------------------------------------------------------------
@@ -542,12 +379,11 @@
      Initialize All Modules on DOM Ready
      ------------------------------------------------------------------------ */
   document.addEventListener("DOMContentLoaded", () => {
-    initPaletteSwitcher();
     initHeader();
     initAffiliateTooltip();
     initBlogs();
     initFaq();
-    injectLegalAndCookieUI();
+    initCookiesUI();
     initContactForm();
   });
 })();
