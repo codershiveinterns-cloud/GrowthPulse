@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Conversion Rate Optimization A/B Testing Dashboard Illustration">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#065F46"/>
+    </linearGradient>
+    <filter id="sh2" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#020617" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg2)"/>
+  <circle cx="140" cy="80" r="180" fill="#3B82F6" opacity="0.16"/>
+  <circle cx="710" cy="420" r="190" fill="#10B981" opacity="0.18"/>
+
+  <!-- Variant A -->
+  <g filter="url(#sh2)">
+    <rect x="78" y="96" width="290" height="308" rx="20" fill="#FFFFFF" opacity="0.96"/>
+    <rect x="108" y="128" width="102" height="24" rx="12" fill="#F1F5F9"/>
+    <text x="159" y="144" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#475569" text-anchor="middle">VARIANT A</text>
+    <rect x="108" y="172" width="230" height="16" rx="6" fill="#CBD5E1"/>
+    <rect x="108" y="200" width="180" height="12" rx="5" fill="#E2E8F0"/>
+    <rect x="108" y="236" width="230" height="44" rx="10" fill="#E2E8F0"/>
+    <text x="223" y="263" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#64748B" text-anchor="middle">Generic Landing CTA</text>
+    <text x="108" y="336" font-family="system-ui, sans-serif" font-size="38" font-weight="800" fill="#475569">2.1%</text>
+    <text x="108" y="362" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#94A3B8">Baseline Conversion Rate</text>
+  </g>
+
+  <!-- Arrow Badge -->
+  <circle cx="400" cy="250" r="28" fill="#10B981" filter="url(#sh2)"/>
+  <path d="M389 250h22m-8-8 8 8-8 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Variant B Winner -->
+  <g filter="url(#sh2)">
+    <rect x="432" y="76" width="290" height="348" rx="20" fill="#FFFFFF"/>
+    <rect x="432" y="76" width="290" height="8" rx="4" fill="#10B981"/>
+    <rect x="462" y="114" width="128" height="26" rx="13" fill="#ECFDF5" stroke="#10B981" stroke-opacity="0.35"/>
+    <text x="526" y="131" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#059669" text-anchor="middle">VARIANT B • WINNER</text>
+    <rect x="462" y="162" width="230" height="16" rx="6" fill="#0F172A"/>
+    <rect x="462" y="190" width="190" height="12" rx="5" fill="#64748B" opacity="0.5"/>
+    <rect x="462" y="226" width="230" height="48" rx="12" fill="#1D4ED8"/>
+    <text x="577" y="255" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">Book Free Growth Audit →</text>
+    <text x="462" y="330" font-family="system-ui, sans-serif" font-size="44" font-weight="800" fill="#1D4ED8">5.8%</text>
+    <rect x="462" y="346" width="118" height="24" rx="12" fill="#ECFDF5"/>
+    <text x="521" y="362" font-family="system-ui, sans-serif" font-size="11" font-weight="800" fill="#059669" text-anchor="middle">+176% CVR LIFT</text>
+    <text x="462" y="394" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#64748B">Confidence: 99.2% (14,800 visits)</text>
+  </g>
+</svg>
